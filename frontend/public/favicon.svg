@@ -1,5 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" fill="#181715">
-  <style>@media (prefers-color-scheme: dark) { svg { fill: #e29a3b; } }</style>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" fill="#e29a3b">
   <defs>
     <path id="leaf" d="M1.52 12.1A17.5 17.5 0 0 1 13.55 1.08L19.9 12.1Z"/>
   </defs>
