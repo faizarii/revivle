@@ -7,10 +7,10 @@ type Props = {
 };
 
 const DEFAULT_PALETTE: [RGB, RGB, RGB, RGB] = [
-  [0.34, 0.24, 0.14],
-  [0.24, 0.18, 0.12],
-  [0.18, 0.21, 0.28],
-  [0.29, 0.2, 0.15],
+  [0.44, 0.27, 0.11], // warm tungsten amber
+  [0.29, 0.17, 0.12], // deep darkroom umber
+  [0.16, 0.19, 0.29], // midnight optical slate
+  [0.36, 0.22, 0.14], // sepia bronze
 ];
 
 const VERTEX_SHADER = `
@@ -210,9 +210,13 @@ export default function AmbientLavaBackdrop({ imageSrc }: Props) {
     [...DEFAULT_PALETTE[3]],
   ]);
 
-  // Extract photo-matched palette whenever the displayed image changes.
+  // Extract photo-matched palette whenever the displayed image changes, or return to warm darkroom tungsten on idle.
   useEffect(() => {
-    if (!imageSrc) return;
+    if (!imageSrc) {
+      targetColorsRef.current = DEFAULT_PALETTE;
+      setFallbackCss(undefined);
+      return;
+    }
     let cancelled = false;
     void extractPaletteFromImage(imageSrc).then((palette) => {
       if (cancelled) return;
