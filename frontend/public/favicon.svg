@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" fill="#5048e5">
+  <style>@media (prefers-color-scheme: dark) { svg { fill: #a6a2ff; } }</style>
+  <defs>
+    <path id="leaf" d="M1.52 12.1A17.5 17.5 0 0 1 13.55 1.08L19.9 12.1Z"/>
+  </defs>
+  <use href="#leaf"/>
+  <use href="#leaf" transform="rotate(60 18 18)"/>
+  <use href="#leaf" transform="rotate(120 18 18)"/>
+  <use href="#leaf" transform="rotate(180 18 18)"/>
+  <use href="#leaf" transform="rotate(240 18 18)"/>
+  <use href="#leaf" transform="rotate(300 18 18)"/>
+</svg>

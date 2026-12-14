@@ -1,0 +1,11 @@
+*
+!frontend/package*.json
+!frontend/index.html
+!frontend/tsconfig.json
+!frontend/vite.config.ts
+!frontend/public/
+!frontend/src/
+!backend/requirements.txt
+!backend/*.py
+!models/*.onnx
+!models/*.onnx.data

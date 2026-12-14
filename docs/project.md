@@ -13,7 +13,7 @@ Dokumen ini merangkum seluruh konteks, rancangan arsitektur, dataset, metodologi
 | **Domain Data** | Foto umum (*general photos*: manusia, pemandangan, bangunan, kendaraan, hewan, benda sehari-hari) |
 | **Pendekatan** | **2-Stage Modular Pipeline** (Stage 1: Image Repair → Stage 2: Image Colorization) |
 | **Environment** | Google Colab Pro (GPU L4 / A100 / T4), PyTorch + CUDA + Mixed Precision (AMP) |
-| **File Utama** | `Old_Photo_Repair_and_Colorizer.ipynb` |
+| **File Utama** | [Old_Photo_Repair_and_Colorizer.ipynb](../notebooks/Old_Photo_Repair_and_Colorizer.ipynb) |
 
 ---
 
@@ -156,12 +156,9 @@ Agar analisis laporan lebih mendalam, kamu bisa menjalankan 2 perbandingan cepat
 
 ## 8. Struktur Direktori & Cara Menjalankan
 
-### Struktur Lokal (`E:\Project DL`)
-```text
-E:\Project DL\
-├── Old_Photo_Repair_and_Colorizer.ipynb   # Notebook utama (Colab Pro ready)
-└── project.md                             # Dokumentasi & konteks project ini
-```
+### Struktur Lokal
+
+Notebook eksperimen ada di [`notebooks/`](../notebooks/). Lihat [README](../README.md) untuk struktur repositori dan cara menjalankan aplikasi web.
 
 ### Struktur Output di Google Drive (Saat Dijalankan di Colab)
 ```text
@@ -174,7 +171,7 @@ E:\Project DL\
 ```
 
 ### Langkah Menjalankan di Google Colab Pro
-1. Upload `Old_Photo_Repair_and_Colorizer.ipynb` ke Google Colab.
+1. Upload `notebooks/Old_Photo_Repair_and_Colorizer.ipynb` ke Google Colab.
 2. Buka menu **Runtime → Change runtime type → Hardware accelerator: GPU (L4 atau A100)**.
 3. Jalankan cell secara berurutan dari Section 1 hingga Section 8.
 4. Jika menggunakan GPU T4 dan menemui *CUDA Out of Memory*, ubah `CFG["batch_size"] = 16` pada Section 1.
