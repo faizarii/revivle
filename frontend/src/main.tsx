@@ -624,7 +624,9 @@ function App() {
                     transition={{ duration: 0.55, delay: 0.08, ease: EASE_EXPO }}
                     className="portal-heading"
                   >
-                    Drop a <em>photo</em>
+                    Drop a photo to
+                    <br />
+                    <em>repair &amp; colorize</em>
                   </motion.h1>
 
                   <motion.span

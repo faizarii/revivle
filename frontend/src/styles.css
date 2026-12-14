@@ -348,9 +348,9 @@ a:hover > .btn-sheen {
   gap: 1.75rem;
   background: transparent;
   border: 0;
-  padding: clamp(2.75rem, 7vw, 4.75rem) clamp(2rem, 8vw, 6rem);
+  padding: clamp(2.5rem, 6.5vw, 4.5rem) clamp(1.75rem, 7vw, 5.5rem);
   color: var(--color-ink);
-  width: min(100%, 38rem);
+  width: min(100%, 42rem);
 }
 
 .vf-corners {
@@ -455,10 +455,10 @@ a:hover > .btn-sheen {
 
 .portal-heading {
   font-family: var(--font-serif);
-  font-size: clamp(2.45rem, 6.2vw, 4.5rem);
+  font-size: clamp(2.05rem, 5vw, 3.65rem);
   font-weight: 500;
-  line-height: 1.04;
-  letter-spacing: -0.032em;
+  line-height: 1.1;
+  letter-spacing: -0.028em;
   color: var(--color-ink);
   text-shadow:
     -1px 0 0 rgb(118 190 255 / 0.14),
