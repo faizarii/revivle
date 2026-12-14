@@ -8,8 +8,14 @@
     "build": "npm run typecheck && vite build"
   },
   "dependencies": {
-    "@fontsource-variable/figtree": "5.3.1",
+    "@fontsource-variable/azeret-mono": "^5.3.1",
+    "@fontsource-variable/schibsted-grotesk": "^5.3.1",
+    "@fontsource-variable/source-serif-4": "^5.3.2",
+    "@gsap/react": "^2.1.2",
+    "@number-flow/react": "^0.6.2",
     "@phosphor-icons/react": "2.1.10",
+    "gsap": "^3.15.1",
+    "motion": "^15.0.2",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

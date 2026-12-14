@@ -2,6 +2,8 @@
 
 Restore an old scan, compare it with the original and save the result as a PNG. Revivle runs the two ONNX exports in this repository on the CPU. One FastAPI process serves both the React app and the inference API.
 
+<img src="docs/main-screen.png" width="640" alt="Revivle main upload screen with darkroom viewfinder crop corners and subtle vintage CRT ambiance.">
+
 <img src="frontend/public/og.png" width="640" alt="Audrey Hepburn’s 1957 studio portrait, split between the original scan and Revivle’s repair and colorization.">
 
 ## Run with Docker
@@ -23,17 +25,17 @@ Open [http://127.0.0.1:7860](http://127.0.0.1:7860). Stop the server with Ctrl+C
 
 ## Restore a photo
 
-1. Drop one still JPG, PNG or WebP onto the page, or choose **Upload photo**. The limit is 10 MB (10,000,000 bytes), 16 million pixels and 8,192 pixels on either side. The preview is local until you start processing.
-2. Select a mode and press the action button below it.
+1. Drop one still JPG, PNG or WebP anywhere onto the main screen, or choose **Upload image**. The limit is 10 MB (10,000,000 bytes), 16 million pixels and 8,192 pixels on either side. You can also open **Try an archive scan** at the bottom of the screen to preview the four built-in archival scans.
+2. Restoration begins automatically in **Restore** mode (repair and colorize), and you can switch modes at any time from the bottom floating HUD or with keys `1`, `2`, and `3`:
 
    | Mode | What you get |
    | --- | --- |
-   | **Repair and colorize** (default) | Two PNGs: the grayscale repair and a colorized version of that repair. |
-   | **Repair only** | One repaired grayscale PNG. **This removes all original color.** |
-   | **Colorize only** | One colorized PNG. Skips repair and uses the original full-resolution grayscale lightness, best for clean scans with fine detail. |
+   | **Restore** (default) | Two PNGs: the grayscale repair (**B&W**) and a colorized version (**Color**) of that repair. |
+   | **Repair** | One repaired grayscale PNG. **This removes all original color.** |
+   | **Colorize** | One colorized PNG. Skips repair and uses the original full-resolution grayscale lightness, best for clean scans with fine detail. |
 
-3. Drag the divider, tap the image or focus the slider and use the arrow keys. Home shows the processed image and End shows the original. Use the expand control for a larger view and Escape to close it.
-4. Select **Colorized** or **Repaired** and choose **Download PNG**. To save both, download each in turn. **Try another mode** keeps the source photo. **Start over** clears it and the results.
+3. Compare the result using the **Split** slider, **Dual** side-by-side view (`S`), **Hold original** (`Space`), **Zoom** (`+`, `-`, `0`) with drag-to-pan, or fullscreen expand (`F` / `Esc`). While the slider is focused, use the arrow keys (`Shift` + arrow for 10% steps), `Home`, and `End`.
+4. Switch between **Color** and **B&W** when both outputs are available and choose **Download** to save the PNG. Use **New** to load another photo or **Reset** to return to the main screen.
 
 Colors are estimates. All modes begin with grayscale, even on color input. The models work at **256 × 256**: fine texture may soften, marks may remain and colors can bleed across edges. A PNG has the original oriented dimensions, but upscaling cannot recover lost detail. Very wide or tall photos can suffer from the square model input. Transparency, color profiles and EXIF metadata are not carried into the output.
 
@@ -107,7 +109,7 @@ Validation errors return JSON with `detail`: `400` empty or interrupted upload, 
 - `INTER_CUBIC` restores the original dimensions of the repaired grayscale and predicted `ab` planes. Colorize only uses the source grayscale directly for full-size `L`. Combining LAB and converting to RGB in 128-row bands bounds temporary memory without tiling model inference.
 - [`backend/app.py`](backend/app.py) loads both sessions once at startup. One upload and inference slot per process bounds memory and CPU use. Inference runs off the event loop, with two ONNX threads and one OpenCV thread.
 - The endpoint streams the request into bounded memory to avoid multipart upload files on disk. The app does not save or log image contents. The browser releases object URLs when you replace or clear a photo. There is no photo history.
-- [`frontend/src/`](frontend/src/) uses React, TypeScript, Vite and Tailwind. The neutral viewer keeps the original and result aligned, with a native range input for mouse, touch and keyboard. The contact strip lets visitors inspect actual results before uploading. Fonts and images are served locally.
+- [`frontend/src/`](frontend/src/) uses React, TypeScript, Vite, Tailwind, GSAP, Motion, and `@number-flow/react`. The full-viewport darkroom UI opens on a vintage CRT upload screen (`VintageTvEffect`), runs a custom WebGL liquid-prism reveal shader during inference (`NanoBananaShader`), and renders a photo-extracted moving ambient backdrop (`AmbientLavaBackdrop`) behind the comparison viewer (`Viewer`). Fonts and example images are bundled and served locally.
 
 ## Deployment
 

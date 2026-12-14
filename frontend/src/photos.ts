@@ -5,6 +5,32 @@ export type Photo = { file: File; url: string; width: number; height: number };
 
 const invalid = "Choose a valid JPG, PNG or WebP photo.";
 
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+export function formatAspectRatio(width: number, height: number): string {
+  if (!width || !height) return "";
+  const ratio = width / height;
+  const presets: [number, string][] = [
+    [1, "1:1"],
+    [4 / 3, "4:3"],
+    [3 / 4, "3:4"],
+    [3 / 2, "3:2"],
+    [2 / 3, "2:3"],
+    [16 / 9, "16:9"],
+    [9 / 16, "9:16"],
+    [5 / 4, "5:4"],
+    [4 / 5, "4:5"],
+  ];
+  for (const [target, label] of presets) {
+    if (Math.abs(ratio - target) < 0.03) return label;
+  }
+  return `${ratio.toFixed(2)}:1`;
+}
+
 export async function preview(files: FileList): Promise<Photo> {
   if (files.length !== 1) throw new Error("Choose one photo at a time.");
   const file = files[0];
