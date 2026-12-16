@@ -837,7 +837,7 @@ function App() {
             </p>
             <h3>Model notes</h3>
             <p>
-              Colors are estimates, not historical facts. Both models run at 256 × 256 pixels before upscaling to your original dimensions, so very fine texture may soften.
+              Colors are estimates, not historical facts. Both v3 ONNX models preserve your photo&apos;s aspect ratio during inference before scaling back to the original dimensions, so very fine grain may still soften slightly.
             </p>
           </div>
         </dialog>

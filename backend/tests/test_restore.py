@@ -39,7 +39,7 @@ def read_pngs(response):
     return images
 
 
-def test_preprocessing_uses_rgb_orientation_and_full_frame():
+def test_preprocessing_uses_rgb_orientation_and_dynamic_padding():
     image = Image.new("RGB", (20, 10), "red")
     image.paste("blue", (0, 0, 10, 10))
     exif = Image.Exif()
@@ -47,14 +47,17 @@ def test_preprocessing_uses_rgb_orientation_and_full_frame():
     gray = decode(encode(image, "WEBP", lossless=True, exif=exif))
     assert gray.shape == (20, 10)
     assert gray[0, 0] == 29 and gray[-1, -1] == 76
-    frame = np.zeros((512, 1024), dtype=np.uint8)
-    frame[:, 512:] = 255
+    frame = np.zeros((100, 200), dtype=np.uint8)
+    frame[:, 100:] = 255
     frame[0, 0] = 255
     x = model_input(frame)
-    assert x.shape == (1, 1, 256, 256) and x.dtype == np.float32
+    assert x.shape == (1, 1, 128, 224) and x.dtype == np.float32
     assert x.min() == -1 and x.max() == 1
-    assert x[0, 0, 0, 0] == pytest.approx(32 / 127.5 - 1)
-    assert x[0, 0, -1, -1] == 1
+    assert x[0, 0, 0, 0] == pytest.approx(1.0)
+    assert x[0, 0, 99, 199] == pytest.approx(1.0)
+    # Small images where padding exceeds side length use replicate fallback without error.
+    small_x = model_input(np.full((10, 14), 128, dtype=np.uint8))
+    assert small_x.shape == (1, 1, 32, 32)
 
 
 def test_both_and_repair_only_match(client):
@@ -75,7 +78,9 @@ def test_colorize_keeps_original_high_frequency_detail(client):
     result = read_pngs(client.post("/api/restore?mode=colorize", content=encode(Image.fromarray(gray))))
     assert result.keys() == {"colorized"}
     actual = cv2.cvtColor(result["colorized"], cv2.COLOR_RGB2GRAY)
-    np.testing.assert_allclose(actual, gray, atol=5)
+    # LAB-to-sRGB gamut clipping can shift saturated pixels slightly while preserving 1px stripes.
+    np.testing.assert_allclose(actual, gray, atol=10)
+    assert np.abs(actual.astype(np.float32) - gray.astype(np.float32)).mean() < 2.5
 
 
 def test_color_jpeg_loses_color_and_metadata(client):
