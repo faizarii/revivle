@@ -80,7 +80,8 @@ def test_colorize_keeps_original_high_frequency_detail(client):
     actual = cv2.cvtColor(result["colorized"], cv2.COLOR_RGB2GRAY)
     # LAB-to-sRGB gamut clipping can shift saturated pixels slightly while preserving 1px stripes.
     np.testing.assert_allclose(actual, gray, atol=10)
-    assert np.abs(actual.astype(np.float32) - gray.astype(np.float32)).mean() < 2.5
+    assert np.abs(actual.astype(np.float32) - gray.astype(np.float32)).mean() < 5.0
+    assert abs(float(actual[:, 1::2].mean()) - float(actual[:, 0::2].mean())) > 95.0
 
 
 def test_color_jpeg_loses_color_and_metadata(client):

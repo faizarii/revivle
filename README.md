@@ -38,7 +38,7 @@ Then open [http://127.0.0.1:7860](http://127.0.0.1:7860) in your browser. Press 
 3. **Inspect & compare:** Scrub the **Split** handle, toggle **Dual** side-by-side view (`S`), hold **Original** (`Space`) to blink-compare, zoom in (`+` / `-` / `0`) and drag to pan, or press `F` for fullscreen (`Esc` to exit).
 4. **Download:** Toggle **Color** or **B&W** when both versions exist, then click **Download** to save the PNG. Use **New** to load another image or **Reset** to return to the start screen.
 
-**Good to know:** Colors are model estimates rather than historical facts. The v3 models preserve your photo's aspect ratio (running repair up to `384 px` and colorization up to `512 px` on the longest side) before scaling back to original dimensions, so very fine textures can still soften slightly. Transparency, color profiles, and EXIF metadata are not preserved in the exported PNG.
+**Good to know:** Colors are model estimates rather than historical facts. The v3 models preserve your photo's aspect ratio (running repair up to `768 px` and colorization up to `512 px` on the longest side) before scaling back to original dimensions, so very fine textures can still soften slightly. Transparency, color profiles, and EXIF metadata are not preserved in the exported PNG.
 
 ## Local development
 
