@@ -590,6 +590,7 @@ export default function Viewer({
                 exit={{ opacity: 0, scale: 0.985 }}
                 transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
                 className={`dual-grid ${zoom > 1 ? "is-zoomed" : ""} ${isPanning ? "is-panning" : ""}`}
+                style={{ ["--photo-ratio" as string]: ratio }}
                 onPointerDown={onCanvasPointerDown}
                 onPointerMove={onCanvasPointerMove}
                 onPointerUp={onCanvasPointerUp}

@@ -87,7 +87,7 @@
 /* Full-Bleed Zero-Card Viewport Shell */
 .darkroom-app {
   position: relative;
-  min-height: 100dvh;
+  height: 100dvh;
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -611,8 +611,9 @@ a:hover > .btn-sheen {
 .stage-viewport {
   position: relative;
   z-index: 2;
-  flex: 1;
-  height: 100dvh;
+  flex: 1 1 0%;
+  min-height: 0;
+  height: 100%;
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -625,9 +626,9 @@ a:hover > .btn-sheen {
 .nano-stage-wrap {
   position: relative;
   width: min(94vw, 76rem);
-  flex: 1;
+  flex: 1 1 0%;
   min-height: 0;
-  max-height: calc(100% - 4.75rem);
+  margin-bottom: 4.75rem;
   container-type: size;
   display: grid;
   place-items: center;
@@ -761,17 +762,17 @@ a:hover > .btn-sheen {
 .viewer-wrap {
   position: relative;
   width: min(94vw, 76rem);
-  flex: 1;
+  flex: 1 1 0%;
   min-height: 0;
-  height: 100%;
   display: flex;
   flex-direction: column;
 }
 
 .viewer {
   position: relative;
+  flex: 1 1 0%;
+  min-height: 0;
   width: 100%;
-  height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -783,12 +784,13 @@ a:hover > .btn-sheen {
 
 .viewer-stage-area {
   position: relative;
-  flex: 1;
+  flex: 1 1 0%;
   min-height: 0;
   width: 100%;
   display: grid;
   place-items: center;
   container-type: size;
+  overflow: hidden;
 }
 
 .viewer.expanded {
@@ -802,6 +804,7 @@ a:hover > .btn-sheen {
   position: relative;
   width: 100%;
   height: 100%;
+  min-height: 0;
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -943,31 +946,35 @@ a:hover > .btn-sheen {
   opacity: 1;
 }
 
-/* Dual Side-by-Side */
+/* Dual Side-by-Side (tight aspect-matched frames, zero black bars) */
 .dual-grid {
   width: 100%;
   height: 100%;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  max-height: 100%;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   gap: 0.75rem;
 }
 
 .dual-pane {
   position: relative;
-  display: grid;
-  place-items: center;
+  flex-shrink: 0;
+  width: min(calc((100cqw - 0.75rem) / 2), calc(var(--photo-ratio, 1.5) * 100cqh));
+  aspect-ratio: var(--photo-ratio, 1.5);
+  max-height: 100%;
   overflow: hidden;
   border-radius: 0.625rem;
-  background: #050507;
-  box-shadow: 0 20px 60px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(242 239 233 / 0.1);
-  min-width: 0;
-  min-height: 0;
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.68), 0 0 0 1px rgb(242 239 233 / 0.12);
 }
 
 .dual-pane img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
   pointer-events: none;
   transform-origin: center center;
 }
@@ -1414,8 +1421,13 @@ dialog::backdrop {
   }
 
   .dual-grid {
-    grid-template-columns: 1fr;
-    grid-template-rows: 1fr 1fr;
+    flex-direction: column;
+  }
+
+  .dual-pane {
+    width: auto;
+    height: min(calc((100cqh - 0.75rem) / 2), calc(100cqw / var(--photo-ratio, 1.5)));
+    max-width: 100%;
   }
 
   .stage-viewport {
