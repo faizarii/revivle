@@ -99,7 +99,7 @@ class Restorer:
         options.intra_op_num_threads = 2
         self.repair, self.colorize = (
             ort.InferenceSession(str(ROOT / "models" / name), options, providers=["CPUExecutionProvider"])
-            for name in ("stage1_repair_v3.onnx", "stage2_colorizer_v3.onnx")
+            for name in ("stage1_repair_nafnet.onnx", "stage2_colorizer_v4.onnx")
         )
 
     def _run_repair_tiled(self, gray_u8: np.ndarray) -> np.ndarray:

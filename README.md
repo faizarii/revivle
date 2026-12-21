@@ -26,7 +26,7 @@ docker run --rm -p 127.0.0.1:7860:7860 revivle
 
 Then open [http://127.0.0.1:7860](http://127.0.0.1:7860) in your browser. Press `Ctrl+C` to stop the server.
 
-> **Missing model weights?** Run `git lfs pull` before building. The v3 model files in `models/` total about 200 MB; if they are tiny text pointer files, Docker will not be able to load them.
+> **Missing model weights?** Run `git lfs pull` before building. The v4 model files in `models/` total about 215 MB; if they are tiny text pointer files, Docker will not be able to load them.
 
 ## How to use
 
@@ -38,7 +38,7 @@ Then open [http://127.0.0.1:7860](http://127.0.0.1:7860) in your browser. Press 
 3. **Inspect & compare:** Scrub the **Split** handle, toggle **Dual** side-by-side view (`S`), hold **Original** (`Space`) to blink-compare, zoom in (`+` / `-` / `0`) and drag to pan, or press `F` for fullscreen (`Esc` to exit).
 4. **Download:** Toggle **Color** or **B&W** when both versions exist, then click **Download** to save the PNG. Use **New** to load another image or **Reset** to return to the start screen.
 
-**Good to know:** Colors are model estimates rather than historical facts. The v3 models preserve your photo's aspect ratio (running repair up to `768 px` and colorization up to `512 px` on the longest side) before scaling back to original dimensions, so very fine textures can still soften slightly. Transparency, color profiles, and EXIF metadata are not preserved in the exported PNG.
+**Good to know:** Colors are model estimates rather than historical facts. The v4 models (NAFNet repair + ResNet34-UNet colorizer) preserve your photo's aspect ratio (running repair up to `768 px` and colorization up to `512 px` on the longest side) before scaling back to original dimensions, so very fine textures can still soften slightly. Transparency, color profiles, and EXIF metadata are not preserved in the exported PNG.
 
 ## Local development
 
@@ -65,7 +65,7 @@ npm --prefix frontend run build
 
 ## Under the hood
 
-- **Backend ([`backend/`](backend/)):** Single FastAPI service serving both the compiled frontend and `POST /api/restore?mode=both|repair|colorize`. It streams raw image bytes into memory, validates formats/limits, runs two self-contained v3 CPU ONNX Runtime sessions (`models/stage1_repair_v3.onnx` and `models/stage2_colorizer_v3.onnx`) with dynamic aspect-ratio-preserving dimensions, and returns PNG outputs as `multipart/form-data` with `Cache-Control: no-store`. One inference slot runs at a time to keep memory bounded (`503` with `Retry-After: 2` when busy).
+- **Backend ([`backend/`](backend/)):** Single FastAPI service serving both the compiled frontend and `POST /api/restore?mode=both|repair|colorize`. It streams raw image bytes into memory, validates formats/limits, runs two self-contained v4 CPU ONNX Runtime sessions (`models/stage1_repair_nafnet.onnx` and `models/stage2_colorizer_v4.onnx`) with dynamic aspect-ratio-preserving dimensions, and returns PNG outputs as `multipart/form-data` with `Cache-Control: no-store`. One inference slot runs at a time to keep memory bounded (`503` with `Retry-After: 2` when busy).
 - **Frontend ([`frontend/`](frontend/)):** React 19, TypeScript, Vite, and Tailwind CSS with GSAP, Motion, `@number-flow/react`, and custom WebGL/Canvas effects (vintage CRT landing screen, liquid-prism processing reveal, and photo-matched ambient editor backdrop). All fonts and sample assets are self-hosted locally.
 - **Deployment:** The root [`Dockerfile`](Dockerfile) builds the frontend and runs the Python server on `PORT` (default `7860`, suitable for local Docker or Hugging Face Spaces). Allow at least 1 GB RAM per single-worker container and configure any reverse proxy for 10 MB uploads.
 - **Experiments & notes:** Training notebooks and deeper pipeline notes live in [`notebooks/`](notebooks/), [`docs/project.md`](docs/project.md), and [`backend/restoration.py`](backend/restoration.py).
@@ -76,7 +76,7 @@ npm --prefix frontend run build
 | --- | --- |
 | [`backend/`](backend/) | FastAPI server, ONNX restoration pipeline, and test suite |
 | [`frontend/`](frontend/) | React darkroom app, WebGL shaders, fonts, and example scans |
-| [`models/`](models/) | `stage1_repair_v3.onnx` & `stage2_colorizer_v3.onnx` self-contained weights (Git LFS) |
+| [`models/`](models/) | `stage1_repair_nafnet.onnx` & `stage2_colorizer_v4.onnx` self-contained weights (Git LFS) |
 | [`notebooks/`](notebooks/) | Model training and inference notebooks |
 | [`docs/`](docs/) | Screenshots, project notes, and experiment report |
 
