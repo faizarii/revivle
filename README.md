@@ -1,15 +1,3 @@
----
-title: Revivle
-emoji: 🎞️
-colorFrom: yellow
-colorTo: gray
-sdk: docker
-app_port: 7860
-pinned: false
-license: mit
-short_description: Restore and colorize old black-and-white photos locally on CPU.
----
-
 # Revivle
 
 Bring old, scratched, or black-and-white photographs back to life right on your own machine. Revivle repairs photo damage, estimates natural color, lets you inspect before-and-after details in an interactive darkroom viewer, and exports lossless PNGs with zero cloud storage or API keys.
