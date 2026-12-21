@@ -2,7 +2,9 @@
 
 Bring old, scratched, or black-and-white photographs back to life right on your own machine. Revivle repairs photo damage, estimates natural color, lets you inspect before-and-after details in an interactive darkroom viewer, and exports lossless PNGs with zero cloud storage or API keys.
 
-<img src="outputs/plots/app_main_screen.png" width="720" alt="Revivle main upload screen with darkroom viewfinder crop corners and vintage CRT ambiance.">
+<p align="center">
+   <img src="outputs/plots/app_main_screen.png" width="720" alt="Revivle main upload screen with darkroom viewfinder crop corners and vintage CRT ambiance.">
+</p>
 
 ## Highlights
 
