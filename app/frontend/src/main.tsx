@@ -19,6 +19,7 @@ import {
   formatBytes,
   preview,
   restore,
+  warmupBackend,
   type Mode,
   type Photo,
   type Results,
@@ -140,9 +141,12 @@ function App() {
     if (results) Object.values(results).forEach(URL.revokeObjectURL);
   }, [results]);
 
-  useEffect(() => () => {
-    abortRef.current?.abort();
-    if (sampleTimerRef.current) window.clearTimeout(sampleTimerRef.current);
+  useEffect(() => {
+    warmupBackend();
+    return () => {
+      abortRef.current?.abort();
+      if (sampleTimerRef.current) window.clearTimeout(sampleTimerRef.current);
+    };
   }, []);
 
   // Elapsed timer during processing & reveal.

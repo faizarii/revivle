@@ -4,6 +4,15 @@ export type Results = Partial<Record<Version, string>>;
 export type Photo = { file: File; url: string; width: number; height: number };
 
 const invalid = "Choose a valid JPG, PNG or WebP photo.";
+const API_BASE = (import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, "");
+
+let warmedUp = false;
+
+export function warmupBackend(): void {
+  if (warmedUp || !API_BASE) return;
+  warmedUp = true;
+  void fetch(`${API_BASE}/api/health`, { method: "GET" }).catch(() => {});
+}
 
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -62,7 +71,7 @@ export async function preview(files: FileList): Promise<Photo> {
 }
 
 export async function restore(file: File, mode: Mode, signal: AbortSignal): Promise<Results> {
-  const response = await fetch(`/api/restore?mode=${mode}`, {
+  const response = await fetch(`${API_BASE}/api/restore?mode=${mode}`, {
     method: "POST",
     body: file,
     signal,

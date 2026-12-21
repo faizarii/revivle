@@ -115,3 +115,10 @@ def test_chunked_upload_and_unknown_mode(client):
     body = iter([b"x" * MAX_BYTES, b"x"])
     assert client.post("/api/restore", content=body).status_code == 413
     assert client.post("/api/restore?mode=other", content=b"x").status_code == 422
+
+
+def test_health_and_cors(client):
+    response = client.get("/api/health", headers={"Origin": "https://revivle.vercel.app"})
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+    assert response.headers["access-control-allow-origin"] == "*"

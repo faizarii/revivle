@@ -33,9 +33,9 @@ app = modal.App("revivle", image=image)
 
 
 @app.function(
-    cpu=2.0,
+    cpu=4.0,
     memory=2048,
-    scaledown_window=60,
+    scaledown_window=120,
     max_containers=2,
 )
 @modal.concurrent(max_inputs=16)

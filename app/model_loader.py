@@ -1,3 +1,4 @@
+import os
 import struct
 from io import BytesIO
 from typing import Literal
@@ -96,7 +97,7 @@ class Restorer:
         cv2.setNumThreads(1)
         ort.disable_telemetry_events()
         options = ort.SessionOptions()
-        options.intra_op_num_threads = 2
+        options.intra_op_num_threads = min(4, os.cpu_count() or 2)
         self.repair, self.colorize = (
             ort.InferenceSession(str(ROOT / "outputs" / "models" / name), options, providers=["CPUExecutionProvider"])
             for name in ("stage1_repair_nafnet.onnx", "stage2_colorizer_v4.onnx")
