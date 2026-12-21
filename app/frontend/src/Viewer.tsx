@@ -580,118 +580,120 @@ export default function Viewer({
   function renderStage(expanded: boolean) {
     return (
       <div className={`viewer ${expanded ? "expanded" : ""}`}>
-        <AnimatePresence mode="wait" initial={false}>
-          {viewMode === "side" && after ? (
-            <motion.div
-              key="dual-stage"
-              initial={{ opacity: 0, scale: 0.985 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.985 }}
-              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-              className={`dual-grid ${zoom > 1 ? "is-zoomed" : ""} ${isPanning ? "is-panning" : ""}`}
-              onPointerDown={onCanvasPointerDown}
-              onPointerMove={onCanvasPointerMove}
-              onPointerUp={onCanvasPointerUp}
-              onPointerCancel={onCanvasPointerUp}
-            >
-              <div className="dual-pane">
-                <img src={before} alt={description} draggable={false} style={transformStyle} />
-                <span className="photo-tag photo-tag-left">Original</span>
-              </div>
-              <div className="dual-pane">
-                <img
-                  src={peeking ? before : after}
-                  alt={peeking ? description : `Processed ${description}`}
-                  draggable={false}
-                  style={transformStyle}
-                />
-                <span className={`photo-tag photo-tag-right ${peeking ? "photo-tag-accent" : ""}`}>
-                  {peeking ? "Original" : afterLabel}
-                </span>
-              </div>
-            </motion.div>
-          ) : (
-            <motion.div
-              key="split-stage"
-              initial={{ opacity: 0, scale: 0.988 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.988 }}
-              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-              className={`viewer-canvas ${zoom > 1 ? "is-zoomed" : ""} ${isPanning ? "is-panning" : ""}`}
-              onPointerDown={onCanvasPointerDown}
-              onPointerMove={onCanvasPointerMove}
-              onPointerUp={onCanvasPointerUp}
-              onPointerCancel={onCanvasPointerUp}
-            >
-              <div className="plate-transform" style={transformStyle}>
-                <div
-                  className="plate"
-                  style={{ width: `min(100%, ${ratio * 100}cqh)`, aspectRatio: ratio }}
-                >
-                  <img className="scan" src={before} alt={description} draggable={false} />
-                  {effectiveAfter && (
-                    <>
-                      <motion.img
-                        key={effectiveAfter}
-                        initial={{ opacity: 0.65 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ duration: 0.24 }}
-                        className="scan scan-after"
-                        src={effectiveAfter}
-                        alt={`Processed ${description}`}
-                        style={{ clipPath: `inset(0 0 0 ${split}%)` }}
-                        draggable={false}
-                      />
-                      <input
-                        className="plate-range"
-                        aria-label="Compare original and restored photo"
-                        type="range"
-                        min="0"
-                        max="100"
-                        value={split}
-                        style={zoom > 1 ? { pointerEvents: "none" } : undefined}
-                        aria-valuetext={`${split}% original, ${100 - split}% ${afterLabel.toLowerCase()}`}
-                        onChange={(event) => {
-                          setSplit(event.currentTarget.valueAsNumber);
-                          notifyScrub();
-                        }}
-                        onKeyDown={(event) => {
-                          if (event.shiftKey && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
-                            event.preventDefault();
-                            const step = event.key === "ArrowRight" ? 10 : -10;
-                            setSplit((current) => Math.max(0, Math.min(100, current + step)));
-                            notifyScrub();
-                          }
-                        }}
-                      />
-                      <div className="divider" style={{ left: `${split}%` }}>
-                        <span className={`split-readout mono-data ${scrubbing ? "is-visible" : ""}`}>
-                          <NumberFlow value={split} suffix="%" /> / <NumberFlow value={100 - split} suffix="%" />
-                        </span>
-                        <div
-                          className="handle"
-                          style={zoom > 1 ? { pointerEvents: "auto", cursor: "ew-resize" } : undefined}
-                          onPointerDown={onHandleDrag}
-                        >
-                          <CaretLeftIcon size={14} weight="bold" />
-                          <CaretRightIcon size={14} weight="bold" />
-                        </div>
-                      </div>
-                    </>
-                  )}
-                  {(!effectiveAfter || split > 8) && (
-                    <span className={`photo-tag photo-tag-left ${peeking ? "photo-tag-accent" : ""}`}>
-                      {peeking ? "Original" : effectiveAfter ? "Before" : "Original"}
-                    </span>
-                  )}
-                  {effectiveAfter && split < 92 && (
-                    <span className="photo-tag photo-tag-right">{afterLabel}</span>
-                  )}
+        <div className="viewer-stage-area">
+          <AnimatePresence mode="wait" initial={false}>
+            {viewMode === "side" && after ? (
+              <motion.div
+                key="dual-stage"
+                initial={{ opacity: 0, scale: 0.985 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.985 }}
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                className={`dual-grid ${zoom > 1 ? "is-zoomed" : ""} ${isPanning ? "is-panning" : ""}`}
+                onPointerDown={onCanvasPointerDown}
+                onPointerMove={onCanvasPointerMove}
+                onPointerUp={onCanvasPointerUp}
+                onPointerCancel={onCanvasPointerUp}
+              >
+                <div className="dual-pane">
+                  <img src={before} alt={description} draggable={false} style={transformStyle} />
+                  <span className="photo-tag photo-tag-left">Original</span>
                 </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+                <div className="dual-pane">
+                  <img
+                    src={peeking ? before : after}
+                    alt={peeking ? description : `Processed ${description}`}
+                    draggable={false}
+                    style={transformStyle}
+                  />
+                  <span className={`photo-tag photo-tag-right ${peeking ? "photo-tag-accent" : ""}`}>
+                    {peeking ? "Original" : afterLabel}
+                  </span>
+                </div>
+              </motion.div>
+            ) : (
+              <motion.div
+                key="split-stage"
+                initial={{ opacity: 0, scale: 0.988 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.988 }}
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                className={`viewer-canvas ${zoom > 1 ? "is-zoomed" : ""} ${isPanning ? "is-panning" : ""}`}
+                onPointerDown={onCanvasPointerDown}
+                onPointerMove={onCanvasPointerMove}
+                onPointerUp={onCanvasPointerUp}
+                onPointerCancel={onCanvasPointerUp}
+              >
+                <div className="plate-transform" style={transformStyle}>
+                  <div
+                    className="plate"
+                    style={{ width: `min(100%, ${ratio * 100}cqh)`, aspectRatio: ratio }}
+                  >
+                    <img className="scan" src={before} alt={description} draggable={false} />
+                    {effectiveAfter && (
+                      <>
+                        <motion.img
+                          key={effectiveAfter}
+                          initial={{ opacity: 0.65 }}
+                          animate={{ opacity: 1 }}
+                          transition={{ duration: 0.24 }}
+                          className="scan scan-after"
+                          src={effectiveAfter}
+                          alt={`Processed ${description}`}
+                          style={{ clipPath: `inset(0 0 0 ${split}%)` }}
+                          draggable={false}
+                        />
+                        <input
+                          className="plate-range"
+                          aria-label="Compare original and restored photo"
+                          type="range"
+                          min="0"
+                          max="100"
+                          value={split}
+                          style={zoom > 1 ? { pointerEvents: "none" } : undefined}
+                          aria-valuetext={`${split}% original, ${100 - split}% ${afterLabel.toLowerCase()}`}
+                          onChange={(event) => {
+                            setSplit(event.currentTarget.valueAsNumber);
+                            notifyScrub();
+                          }}
+                          onKeyDown={(event) => {
+                            if (event.shiftKey && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+                              event.preventDefault();
+                              const step = event.key === "ArrowRight" ? 10 : -10;
+                              setSplit((current) => Math.max(0, Math.min(100, current + step)));
+                              notifyScrub();
+                            }
+                          }}
+                        />
+                        <div className="divider" style={{ left: `${split}%` }}>
+                          <span className={`split-readout mono-data ${scrubbing ? "is-visible" : ""}`}>
+                            <NumberFlow value={split} suffix="%" /> / <NumberFlow value={100 - split} suffix="%" />
+                          </span>
+                          <div
+                            className="handle"
+                            style={zoom > 1 ? { pointerEvents: "auto", cursor: "ew-resize" } : undefined}
+                            onPointerDown={onHandleDrag}
+                          >
+                            <CaretLeftIcon size={14} weight="bold" />
+                            <CaretRightIcon size={14} weight="bold" />
+                          </div>
+                        </div>
+                      </>
+                    )}
+                    {(!effectiveAfter || split > 8) && (
+                      <span className={`photo-tag photo-tag-left ${peeking ? "photo-tag-accent" : ""}`}>
+                        {peeking ? "Original" : effectiveAfter ? "Before" : "Original"}
+                      </span>
+                    )}
+                    {effectiveAfter && split < 92 && (
+                      <span className="photo-tag photo-tag-right">{afterLabel}</span>
+                    )}
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
 
         {renderOpticalDock(expanded)}
       </div>
