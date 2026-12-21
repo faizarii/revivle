@@ -1,8 +1,20 @@
+---
+title: Revivle
+emoji: 🎞️
+colorFrom: yellow
+colorTo: gray
+sdk: docker
+app_port: 7860
+pinned: false
+license: mit
+short_description: Restore and colorize old black-and-white photos locally on CPU.
+---
+
 # Revivle
 
 Bring old, scratched, or black-and-white photographs back to life right on your own machine. Revivle repairs photo damage, estimates natural color, lets you inspect before-and-after details in an interactive darkroom viewer, and exports lossless PNGs with zero cloud storage or API keys.
 
-<img src="docs/main-screen.png" width="720" alt="Revivle main upload screen with darkroom viewfinder crop corners and vintage CRT ambiance.">
+<img src="outputs/plots/app_main_screen.png" width="720" alt="Revivle main upload screen with darkroom viewfinder crop corners and vintage CRT ambiance.">
 
 ## Highlights
 
@@ -26,7 +38,7 @@ docker run --rm -p 127.0.0.1:7860:7860 revivle
 
 Then open [http://127.0.0.1:7860](http://127.0.0.1:7860) in your browser. Press `Ctrl+C` to stop the server.
 
-> **Missing model weights?** Run `git lfs pull` before building. The v4 model files in `models/` total about 215 MB; if they are tiny text pointer files, Docker will not be able to load them.
+> **Missing model weights?** Run `git lfs pull` before building. The v4 model files in `outputs/models/` total about 215 MB; if they are tiny text pointer files, Docker will not be able to load them.
 
 ## How to use
 
@@ -47,42 +59,61 @@ Requires Python 3.12 and Node.js 24+:
 ```sh
 python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r backend/requirements-dev.txt
-npm --prefix frontend ci
-npm --prefix frontend run build
-python -m uvicorn backend.app:app --host 127.0.0.1 --port "${PORT:-7860}" --no-access-log
+python -m pip install -r app/requirements-dev.txt
+npm --prefix app/frontend ci
+npm --prefix app/frontend run build
+python -m uvicorn app.app:app --host 127.0.0.1 --port "${PORT:-7860}" --no-access-log
 ```
 
-For live frontend hot-reloading while developing, keep FastAPI running on port `7860` and start Vite in a second terminal with `npm --prefix frontend run dev` (it proxies `/api` automatically).
+For live frontend hot-reloading while developing, keep FastAPI running on port `7860` and start Vite in a second terminal with `npm --prefix app/frontend run dev` (it proxies `/api` automatically).
 
 Run tests and frontend checks:
 
 ```sh
 python -m pytest -q
-npm --prefix frontend run typecheck
-npm --prefix frontend run build
+npm --prefix app/frontend run typecheck
+npm --prefix app/frontend run build
 ```
 
-## Under the hood
+## Project structure
 
-- **Backend ([`backend/`](backend/)):** Single FastAPI service serving both the compiled frontend and `POST /api/restore?mode=both|repair|colorize`. It streams raw image bytes into memory, validates formats/limits, runs two self-contained v4 CPU ONNX Runtime sessions (`models/stage1_repair_nafnet.onnx` and `models/stage2_colorizer_v4.onnx`) with dynamic aspect-ratio-preserving dimensions, and returns PNG outputs as `multipart/form-data` with `Cache-Control: no-store`. One inference slot runs at a time to keep memory bounded (`503` with `Retry-After: 2` when busy).
-- **Frontend ([`frontend/`](frontend/)):** React 19, TypeScript, Vite, and Tailwind CSS with GSAP, Motion, `@number-flow/react`, and custom WebGL/Canvas effects (vintage CRT landing screen, liquid-prism processing reveal, and photo-matched ambient editor backdrop). All fonts and sample assets are self-hosted locally.
-- **Deployment:** The root [`Dockerfile`](Dockerfile) builds the frontend and runs the Python server on `PORT` (default `7860`, suitable for local Docker or Hugging Face Spaces). Allow at least 1 GB RAM per single-worker container and configure any reverse proxy for 10 MB uploads.
-- **Experiments & notes:** Training notebooks and deeper pipeline notes live in [`notebooks/`](notebooks/), [`docs/project.md`](docs/project.md), and [`backend/restoration.py`](backend/restoration.py).
-
-### Repository layout
-
-| Directory | Contents |
-| --- | --- |
-| [`backend/`](backend/) | FastAPI server, ONNX restoration pipeline, and test suite |
-| [`frontend/`](frontend/) | React darkroom app, WebGL shaders, fonts, and example scans |
-| [`models/`](models/) | `stage1_repair_nafnet.onnx` & `stage2_colorizer_v4.onnx` self-contained weights (Git LFS) |
-| [`notebooks/`](notebooks/) | Model training and inference notebooks |
-| [`docs/`](docs/) | Screenshots, project notes, and experiment report |
+```text
+revivle/
+├── data/                # Dataset notes & Kaggle/COCO download instructions (raw data excluded)
+│   ├── dataset_source.txt
+│   └── README.md
+├── notebooks/           # Training & experiment notebooks (v1 -> v4 NAFNet)
+├── src/                 # Modular training, model, dataset, evaluation, and utility code
+│   ├── __init__.py
+│   ├── data_loader.py
+│   ├── model.py
+│   ├── train.py
+│   ├── evaluate.py
+│   └── utils.py
+├── config/              # Experiment & inference configuration (config.yaml)
+├── outputs/             # Trained artifacts & experiment outputs
+│   ├── models/          # Final ONNX weights via Git LFS (stage1_repair_nafnet.onnx, stage2_colorizer_v4.onnx)
+│   ├── logs/            # Training & evaluation logs
+│   └── plots/           # Training curves, validation comparisons, and app screenshot
+├── app/                 # Web demo app (FastAPI backend + React frontend + tests)
+│   ├── app.py
+│   ├── model_loader.py
+│   ├── requirements.txt
+│   ├── frontend/
+│   ├── tests/
+│   └── README.md
+├── report/              # Experiment report, final_report/, presentation/, and README.md
+├── docs/                # Project notes, product & design specs
+├── Dockerfile
+├── requirements.txt     # Full research & app Python dependencies
+├── README.md
+├── .gitignore
+└── LICENSE
+```
 
 ## Example photographs
 
-The four built-in archive samples in [`frontend/public/examples/`](frontend/public/examples/) are public-domain scans from Wikimedia Commons processed through the same local models:
+The four built-in archive samples in [`app/frontend/public/examples/`](app/frontend/public/examples/) are public-domain scans from Wikimedia Commons processed through the local models:
 
 - `portrait`: [Audrey Hepburn, studio portrait, 1957](https://commons.wikimedia.org/wiki/File:Audrey_Hepburn_-_Studio_Portrait_%281957%29.png)
 - `mountains`: [Ansel Adams, The Tetons and the Snake River](https://commons.wikimedia.org/wiki/File:Adams_The_Tetons_and_the_Snake_River.jpg)

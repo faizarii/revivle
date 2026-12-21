@@ -98,7 +98,7 @@ class Restorer:
         options = ort.SessionOptions()
         options.intra_op_num_threads = 2
         self.repair, self.colorize = (
-            ort.InferenceSession(str(ROOT / "models" / name), options, providers=["CPUExecutionProvider"])
+            ort.InferenceSession(str(ROOT / "outputs" / "models" / name), options, providers=["CPUExecutionProvider"])
             for name in ("stage1_repair_nafnet.onnx", "stage2_colorizer_v4.onnx")
         )
 

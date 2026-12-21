@@ -1,0 +1,63 @@
+# Konfigurasi Eksperimen Revivle v4 (NAFNet Stage 1 + ResNet34-UNet Stage 2)
+
+project:
+  name: revivle
+  version: v4_nafnet
+  seed: 42
+
+paths:
+  raw_data_dir: data/val2017
+  models_dir: outputs/models
+  logs_dir: outputs/logs
+  plots_dir: outputs/plots
+  stage1_onnx: outputs/models/stage1_repair_nafnet.onnx
+  stage2_onnx: outputs/models/stage2_colorizer_v4.onnx
+
+dataset:
+  img_size: 256
+  max_images: 5000
+  min_chroma: 5.0
+  train_ratio: 0.8
+  val_ratio: 0.1
+  test_ratio: 0.1
+  batch_size: 16
+  num_workers: 2
+
+stage1_repair:
+  arch: NAFNet-SIDD-width32
+  width: 32
+  enc_blk_nums: [2, 2, 4, 8]
+  middle_blk_num: 12
+  dec_blk_nums: [2, 2, 2, 2]
+  epochs: 30
+  warmup_epochs: 2
+  lr: 5.0e-5
+  weight_decay: 1.0e-4
+  global_weight: 2.0
+  hole_weight: 4.0
+  grad_weight: 0.25
+  ssim_weight: 0.15
+
+stage2_colorizer:
+  arch: ResNet34-UNet + PatchGAN
+  epochs: 30
+  gan_warmup_epochs: 10
+  lr_g: 2.0e-4
+  lr_d: 1.0e-4
+  l1_weight: 100.0
+  gan_weight: 0.2
+  tv_weight: 0.05
+
+stage2_5_e2e_finetune:
+  epochs: 8
+  lr: 5.0e-5
+
+inference:
+  repair_max_side: 768
+  color_max_side: 512
+  tile_size: 768
+  tile_overlap: 64
+  pad_multiple: 32
+  max_upload_bytes: 10000000
+  max_pixels: 16000000
+  max_side: 8192

@@ -1,0 +1,18 @@
+Dataset Source Information
+==========================
+
+Dataset mentah tidak disimpan di repository ini karena ukurannya besar (~800 MB).
+Dataset diambil langsung dari Kaggle / sumber resmi COCO 2017 (subset val2017, 5.000 gambar):
+
+- Kaggle mirror : https://www.kaggle.com/datasets/awsaf49/coco-2017-dataset
+- Official link : http://images.cocodataset.org/zips/val2017.zip
+
+Cara menyiapkan dataset secara lokal:
+1. Unduh subset val2017 dari Kaggle (menggunakan Kaggle CLI atau browser) atau dari tautan resmi COCO di atas.
+2. Ekstrak seluruh file gambar (.jpg) ke folder:
+   data/val2017/
+3. Saat training dijalankan (via notebook atau src/data_loader.py), gambar berwarna valid
+   (min_size >= 256 px, min_chroma >= 5.0) difilter otomatis (~4.816 gambar) lalu dibagi
+   menjadi Train (80%) / Val (10%) / Test (10%) dengan seed 42.
+4. Degradasi foto tua sintetis (goresan, retakan, lipatan kertas, noda, debu, blur,
+   film grain, JPEG) dan konversi CIE LAB dilakukan secara on-the-fly di DataLoader.

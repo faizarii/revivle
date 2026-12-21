@@ -8,9 +8,9 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from backend import ROOT
-from backend.app import app
-from backend.restoration import MAX_BYTES, decode, model_input
+from app import ROOT
+from app.app import app
+from app.model_loader import MAX_BYTES, decode, model_input
 
 
 @pytest.fixture(scope="module")
@@ -61,7 +61,7 @@ def test_preprocessing_uses_rgb_orientation_and_dynamic_padding():
 
 
 def test_both_and_repair_only_match(client):
-    data = (ROOT / "frontend/public/examples/portrait.jpg").read_bytes()
+    data = (ROOT / "app/frontend/public/examples/portrait.jpg").read_bytes()
     both = read_pngs(client.post("/api/restore", content=data))
     repair = read_pngs(client.post("/api/restore?mode=repair", content=data))
     assert both.keys() == {"repaired", "colorized"}

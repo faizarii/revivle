@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.requests import ClientDisconnect
 
 from . import ROOT
-from .restoration import MAX_BYTES, InvalidPhoto, Mode, Restorer
+from .model_loader import MAX_BYTES, InvalidPhoto, Mode, Restorer
 
 
 @asynccontextmanager
@@ -77,6 +77,6 @@ async def restore(request: Request, mode: Mode = "both"):
         return images_response(images)
 
 
-dist = ROOT / "frontend" / "dist"
+dist = ROOT / "app" / "frontend" / "dist"
 if dist.is_dir():
     app.mount("/", StaticFiles(directory=dist, html=True), name="website")

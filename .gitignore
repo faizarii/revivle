@@ -1,6 +1,15 @@
 .DS_Store
 .venv/
+.impeccable/
 __pycache__/
 .pytest_cache/
 node_modules/
 dist/
+data/*
+!data/dataset_source.txt
+!data/README.md
+outputs/logs/*
+!outputs/logs/.gitkeep
+*.pt
+*.pth
+*.ckpt
