@@ -625,10 +625,10 @@ a:hover > .btn-sheen {
 
 .nano-stage-wrap {
   position: relative;
-  width: min(94vw, 76rem);
+  width: min(96vw, 84rem);
   flex: 1 1 0%;
   min-height: 0;
-  margin-bottom: 4.75rem;
+  height: 100%;
   container-type: size;
   display: grid;
   place-items: center;

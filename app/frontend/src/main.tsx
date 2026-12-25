@@ -11,7 +11,6 @@ import {
   WarningCircleIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import NumberFlow from "@number-flow/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
@@ -26,7 +25,7 @@ import {
   type Version,
 } from "./photos";
 import AmbientLavaBackdrop from "./AmbientLavaBackdrop";
-import NanoBananaShader from "./NanoBananaShader";
+import RefineFrame from "./RefineFrame";
 import VintageTvEffect from "./VintageTvEffect";
 import Viewer from "./Viewer";
 import { HoverRevealIcon, SpringIconMotion } from "./HoverButton";
@@ -325,18 +324,6 @@ function App() {
       void runRestore(photo, nextMode);
     } else if (sample) {
       openSample(sample, nextMode);
-    }
-  }
-
-  function cancelProcessing() {
-    abortRef.current?.abort();
-    if (sampleTimerRef.current) window.clearTimeout(sampleTimerRef.current);
-    setRevealSrc(undefined);
-    if (results || sample) {
-      setStage("ready");
-    } else {
-      setPhoto(undefined);
-      setStage("idle");
     }
   }
 
@@ -717,52 +704,34 @@ function App() {
                     className="nano-frame"
                     style={{ width: `min(100%, ${ratio * 100}cqh)`, aspectRatio: ratio }}
                   >
-                    <NanoBananaShader
-                      beforeSrc={beforeSrc}
-                      afterSrc={revealSrc}
-                      aspectRatio={ratio}
-                      onRevealComplete={() => {
+                    <RefineFrame
+                      className="refine-frame--stage"
+                      status={stage === "revealing" ? "complete" : elapsed >= 1.2 ? "refining" : "generating"}
+                      aspectRatio={`${ratio}`}
+                      width="100%"
+                      radius={10}
+                      background="#0d0d12"
+                      color="#f2efe9"
+                      stageDuration={260}
+                      sweep
+                      showStatus
+                      hideAfter={600}
+                      labels={{
+                        generating: MODE_META[mode].working,
+                        refining: stage === "revealing" ? "Revealing print" : "Refining details",
+                        complete: "Ready",
+                      }}
+                      onComplete={() => {
                         setDidReveal(true);
                         setStage("ready");
                       }}
-                    />
-                  </motion.div>
-                </div>
-
-                <div className="nano-pill-wrap">
-                  <motion.div
-                    initial={{ y: 20, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    exit={{ y: 12, opacity: 0 }}
-                    transition={SPRING_SNAPPY}
-                    className="nano-pill"
-                    role="status"
-                    aria-live="polite"
-                  >
-                    <span className="nano-prism-dot" aria-hidden="true" />
-                    <span>{stage === "revealing" ? "Revealing restored print" : MODE_META[mode].working}</span>
-                    <span className="nano-timer mono-data">
-                      <NumberFlow
-                        value={Number(elapsed.toFixed(1))}
-                        format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }}
-                        suffix="s"
+                    >
+                      <img
+                        src={revealSrc ?? beforeSrc}
+                        alt={stage === "revealing" ? "Restored photograph" : "Original photograph"}
+                        crossOrigin="anonymous"
                       />
-                    </span>
-                    {stage === "processing" && (
-                      <motion.button
-                        whileTap={{ scale: 0.94 }}
-                        type="button"
-                        className="nano-cancel inline-flex items-center justify-center relative overflow-hidden"
-                        onClick={cancelProcessing}
-                        {...hoverProps("cancel")}
-                      >
-                        <span className="btn-sheen" aria-hidden="true" />
-                        <HoverRevealIcon show={hoveredBtn === "cancel"} kind="spin" size={14} gap={6}>
-                          <XIcon size={14} weight="bold" />
-                        </HoverRevealIcon>
-                        <span>Cancel</span>
-                      </motion.button>
-                    )}
+                    </RefineFrame>
                   </motion.div>
                 </div>
               </motion.section>

@@ -1,0 +1,496 @@
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  ArrowCounterClockwiseIcon,
+  CheckIcon,
+  CircleNotchIcon,
+  WarningCircleIcon,
+} from "@phosphor-icons/react";
+import "./RefineFrame.css";
+
+export type RefineStatus = "queued" | "generating" | "refining" | "complete" | "error";
+
+type StageStyle = {
+  blur: number;
+  sat: number;
+  scale: number;
+  opacity: number;
+};
+
+const STAGES: Record<RefineStatus, StageStyle> = {
+  queued: { blur: 24, sat: 0.6, scale: 1.04, opacity: 0.55 },
+  generating: { blur: 12, sat: 0.8, scale: 1.02, opacity: 0.85 },
+  refining: { blur: 6, sat: 0.92, scale: 1.01, opacity: 0.95 },
+  complete: { blur: 0, sat: 1, scale: 1, opacity: 1 },
+  error: { blur: 2, sat: 0.5, scale: 1, opacity: 0.28 },
+};
+
+const TARGET: Record<RefineStatus, number> = {
+  queued: 0,
+  generating: 0.47,
+  refining: 0.75,
+  complete: 1,
+  error: 0,
+};
+
+const DEFAULT_LABELS: Record<RefineStatus, string> = {
+  queued: "Queued",
+  generating: "Generating",
+  refining: "Refining",
+  complete: "Ready",
+  error: "Failed",
+};
+
+const ACTIVE = new Set<RefineStatus>(["queued", "generating", "refining"]);
+
+const VERTEX = `#version 300 es
+void main() {
+  vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+}`;
+
+const FRAGMENT = `#version 300 es
+precision highp float;
+uniform sampler2D photo;
+uniform vec2 size;
+uniform vec2 crop;
+uniform float time;
+uniform float progress;
+uniform float sweep;
+out vec4 outColor;
+
+float hash(vec2 p) {
+  vec3 q = fract(p.xyx * vec3(0.1031, 0.1030, 0.0973));
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
+
+float noise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1,0)), f.x),
+             mix(hash(i + vec2(0,1)), hash(i + 1.0), f.x), f.y);
+}
+
+float cloud(vec2 p) {
+  mat2 m = mat2(1.64,1.18,-1.18,1.64);
+  float a = noise(p);
+  p = m * p + 7.3;
+  a += 0.48 * noise(p);
+  return a + 0.23 * noise(m * p);
+}
+
+vec3 sampleImage(vec2 uv, float level) {
+  return textureLod(photo, (uv - 0.5) * crop + 0.5, level).rgb;
+}
+
+void main() {
+  vec2 uv = gl_FragCoord.xy / size;
+  uv.y = 1.0 - uv.y;
+  vec2 p = (uv - 0.5) * size / min(size.x, size.y);
+  float t = time * 0.32;
+  vec2 bend = vec2(cloud(p * 2.1 + vec2(t, -0.5 * t)), cloud(p * 1.9 - t + 5.0)) - 0.85;
+  vec2 flow = p + bend * 0.22;
+  float mist = cloud(flow * 3.1 + vec2(0.3 * t, t)) - 0.85;
+  float silk = cloud(flow * 5.6 + mist * 0.55 - vec2(t, 0.0)) - 0.85;
+  float wave = dot(uv - 0.5, vec2(0.38, -0.66));
+  wave += 0.10 * sin(p.x * 5.1 + t * 1.6) + 0.23 * mist + 0.064 * silk;
+  float drift = wave - (progress - 0.67) * 1.74;
+  float veil = smoothstep(-0.3, 0.28, drift);
+  float unresolved = 1.0 - smoothstep(0.75, 1.0, progress);
+  float remaining = mix(1.0 - smoothstep(0.18, 1.0, progress), veil, sweep);
+  remaining = (0.22 + 0.78 * remaining) * unresolved;
+
+  vec2 offset = (bend + silk * 0.22) * 0.32 * remaining;
+  vec2 pixels = vec2(textureSize(photo, 0)) * crop;
+  float blur = max(0.0, log2(min(pixels.x, pixels.y) / 12.0));
+  vec3 fog = sampleImage(clamp(uv + offset, 0.0, 1.0), blur + mist);
+  float detail = max(0.0, blur - 1.9) * unresolved;
+  vec3 sharp = sampleImage(uv, detail + 1.4 * remaining);
+  vec3 ink = pow(fog, vec3(1.55)) * (0.72 + mist * 0.4) + 0.02;
+  vec2 eddy = vec2(sin(flow.x * 4.7 - 2.1 * t + mist * 2.7), cos(flow.y * 3.8 + t));
+  vec3 tint = sampleImage(clamp(uv * 0.6 + 0.2 + eddy * 0.2, 0.0, 1.0), blur);
+  tint = mix(tint, fog, 0.4);
+  tint /= max(0.18, max(tint.r, max(tint.g, tint.b)));
+  float swirl = 0.5 + 0.5 * cos(15.0 * flow.y + 4.0 * silk + 3.0 * t);
+  ink += tint * (0.065 + 0.2 * swirl * swirl) * (0.9 + mist);
+  vec3 base = mix(sharp, ink, remaining);
+
+  vec2 field = (p + bend * 0.055) * 55.0;
+  vec2 id = floor(field);
+  float seed = hash(id);
+  vec2 point = fract(field) - 0.5 + 0.64 * (vec2(seed, hash(id + 7.1)) - 0.5);
+  float star = max(0.0, 1.0 - length(point) * 6.5);
+  float blink = pow(max(0.0, 0.5 + 0.5 * sin(seed * 62.0 + 2.8 * time)), 3.0);
+  base += (tint + 0.5) * star * blink * 0.54 * remaining;
+  base += (hash(gl_FragCoord.xy) - 0.5) * (0.048 * remaining + 0.025 * unresolved);
+  outColor = vec4(base, 1.0);
+}`;
+
+type RevealRenderer = {
+  resize: () => void;
+  dispose: () => void;
+  draw: (seconds: number, amount: number, highlight: boolean) => void;
+};
+
+const createReveal = (canvas: HTMLCanvasElement, img: HTMLImageElement | null): RevealRenderer | null => {
+  const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false });
+  if (!gl) return null;
+  const program = gl.createProgram();
+  const texture = gl.createTexture();
+  const dispose = () => {
+    gl.useProgram(null);
+    if (texture) gl.deleteTexture(texture);
+    if (program) gl.deleteProgram(program);
+  };
+
+  try {
+    if (!program || !texture) throw new Error();
+    const attach = (type: number, source: string) => {
+      const shader = gl.createShader(type);
+      if (!shader) throw new Error();
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      gl.attachShader(program, shader);
+      gl.deleteShader(shader);
+    };
+    attach(gl.VERTEX_SHADER, VERTEX);
+    attach(gl.FRAGMENT_SHADER, FRAGMENT);
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error();
+    gl.useProgram(program);
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    if (img) {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    } else {
+      gl.texImage2D(
+        gl.TEXTURE_2D,
+        0,
+        gl.RGBA,
+        1,
+        1,
+        0,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+        new Uint8Array([86, 86, 86, 255])
+      );
+    }
+    gl.generateMipmap(gl.TEXTURE_2D);
+    if (gl.getError() !== gl.NO_ERROR) throw new Error();
+
+    const uniform = (name: string) => gl.getUniformLocation(program, name);
+    const size = uniform("size");
+    const crop = uniform("crop");
+    const time = uniform("time");
+    const progress = uniform("progress");
+    const sweep = uniform("sweep");
+    const ratio = img ? img.naturalWidth / img.naturalHeight : 1;
+
+    const resize = () => {
+      const maxDim = Math.max(1, canvas.clientWidth, canvas.clientHeight);
+      const scale = Math.min(2, window.devicePixelRatio || 1, 1280 / maxDim);
+      canvas.width = Math.max(1, Math.round(canvas.clientWidth * scale));
+      canvas.height = Math.max(1, Math.round(canvas.clientHeight * scale));
+      const aspect = canvas.width / canvas.height;
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.uniform2f(size, canvas.width, canvas.height);
+      gl.uniform2f(crop, Math.min(1, aspect / ratio), Math.min(1, ratio / aspect));
+    };
+
+    resize();
+    return {
+      resize,
+      dispose,
+      draw(seconds, amount, highlight) {
+        gl.uniform1f(time, seconds);
+        gl.uniform1f(progress, amount);
+        gl.uniform1f(sweep, highlight ? 1 : 0);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      },
+    };
+  } catch {
+    dispose();
+    return null;
+  }
+};
+
+type Props = {
+  status?: RefineStatus;
+  children?: ReactNode;
+  aspectRatio?: string;
+  width?: number | string;
+  radius?: number;
+  background?: string;
+  color?: string;
+  stageDuration?: number;
+  sweep?: boolean;
+  showStatus?: boolean;
+  hideAfter?: number;
+  labels?: Partial<Record<RefineStatus, string>>;
+  retryLabel?: string;
+  onRetry?: () => void;
+  onComplete?: () => void;
+  className?: string;
+};
+
+export default function RefineFrame({
+  status = "generating",
+  children,
+  aspectRatio = "4 / 3",
+  width = 320,
+  radius = 16,
+  background = "#1c1c1e",
+  color = "#f5f5f5",
+  stageDuration = 400,
+  sweep = true,
+  showStatus = true,
+  hideAfter = 1200,
+  labels = DEFAULT_LABELS,
+  retryLabel = "Retry",
+  onRetry,
+  onComplete,
+  className = "",
+}: Props) {
+  const stage = STAGES[status] ?? STAGES.generating;
+  const text: Record<RefineStatus, string> = { ...DEFAULT_LABELS, ...labels };
+  const printRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [developing, setDeveloping] = useState(false);
+  const displayStatus: RefineStatus = status === "complete" && developing ? "refining" : status;
+  const active = ACTIVE.has(displayStatus);
+  const settings = useRef({ status, stageDuration, sweep });
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
+  const refresh = useRef<() => void>(() => {});
+
+  useEffect(() => {
+    settings.current = { status, stageDuration, sweep };
+    refresh.current();
+  }, [status, stageDuration, sweep, children]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const print = printRef.current;
+    if (!canvas || !print) return;
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let renderer: RevealRenderer | null = null;
+    let source = "";
+    let frame = 0;
+    let last = 0;
+    let elapsed = 0;
+    let amount = settings.current.status === "complete" ? 1 : 0;
+    let visible = true;
+    let completedNotified = false;
+    let fallbackTimer = 0;
+
+    const notifyComplete = () => {
+      if (completedNotified) return;
+      completedNotified = true;
+      onCompleteRef.current?.();
+    };
+
+    const pause = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      last = 0;
+    };
+
+    const release = () => {
+      pause();
+      renderer?.dispose();
+      renderer = null;
+      source = "";
+    };
+
+    const tick = (now: number) => {
+      frame = 0;
+      if (!renderer) return;
+      const { status: current, stageDuration: duration, sweep: highlight } = settings.current;
+      const dt = last ? Math.min(64, now - last) : 0;
+      last = now;
+      elapsed += dt;
+      const target = source ? TARGET[current] : 0;
+      amount = Math.min(target, amount + dt / Math.max(1, duration * 9));
+      renderer.draw(elapsed / 1000, amount, highlight);
+      if (amount >= 1) {
+        release();
+        setDeveloping(false);
+        notifyComplete();
+      } else {
+        frame = requestAnimationFrame(tick);
+      }
+    };
+
+    const sync = () => {
+      const current = settings.current.status;
+      if (current === "queued") {
+        amount = 0;
+        elapsed = 0;
+        completedNotified = false;
+      } else if (current !== "complete") {
+        completedNotified = false;
+      }
+
+      const mediaNode = print.querySelector("img");
+      const img = mediaNode && mediaNode.complete && mediaNode.naturalWidth ? mediaNode : null;
+      const nextSource = img?.currentSrc || "";
+
+      // If an <img> is currently decoding a newly swapped src while completing, keep WebGL alive until load fires.
+      if (mediaNode && !img && renderer && current === "complete") {
+        if (!frame) frame = requestAnimationFrame(tick);
+        return;
+      }
+
+      if (
+        media.matches ||
+        current === "error" ||
+        (!mediaNode && !!print.firstChild) ||
+        (current === "complete" && !img) ||
+        (current === "complete" && amount >= 1)
+      ) {
+        release();
+        setDeveloping(false);
+        if (current === "complete" && !completedNotified) {
+          window.clearTimeout(fallbackTimer);
+          fallbackTimer = window.setTimeout(notifyComplete, media.matches ? 80 : settings.current.stageDuration);
+        }
+        return;
+      }
+
+      if (!visible) {
+        pause();
+        return;
+      }
+
+      if (source !== nextSource || !renderer) {
+        release();
+        source = nextSource;
+        renderer = createReveal(canvas, img);
+        if (!renderer) {
+          setDeveloping(false);
+          if (current === "complete") {
+            window.clearTimeout(fallbackTimer);
+            fallbackTimer = window.setTimeout(notifyComplete, settings.current.stageDuration);
+          }
+          return;
+        }
+        renderer.draw(elapsed / 1000, img ? Math.min(amount, TARGET[current]) : 0, settings.current.sweep);
+        setDeveloping(true);
+      }
+
+      if (renderer && !frame) frame = requestAnimationFrame(tick);
+    };
+
+    const resize = new ResizeObserver(() => renderer?.resize());
+    const visibility = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    });
+    const lost = (event: Event) => {
+      event.preventDefault();
+      release();
+      setDeveloping(false);
+    };
+
+    resize.observe(canvas);
+    visibility.observe(canvas);
+    media.addEventListener("change", sync);
+    print.addEventListener("load", sync, true);
+    print.addEventListener("error", sync, true);
+    canvas.addEventListener("webglcontextlost", lost);
+    canvas.addEventListener("webglcontextrestored", sync);
+    refresh.current = sync;
+    sync();
+
+    return () => {
+      window.clearTimeout(fallbackTimer);
+      release();
+      resize.disconnect();
+      visibility.disconnect();
+      media.removeEventListener("change", sync);
+      print.removeEventListener("load", sync, true);
+      print.removeEventListener("error", sync, true);
+      canvas.removeEventListener("webglcontextlost", lost);
+      canvas.removeEventListener("webglcontextrestored", sync);
+      refresh.current = () => {};
+    };
+  }, []);
+
+  const [chip, setChip] = useState(showStatus);
+  useEffect(() => {
+    if (!showStatus) {
+      setChip(false);
+      return undefined;
+    }
+    setChip(true);
+    if (displayStatus === "complete" && hideAfter > 0) {
+      const timer = window.setTimeout(() => setChip(false), hideAfter);
+      return () => window.clearTimeout(timer);
+    }
+    return undefined;
+  }, [displayStatus, showStatus, hideAfter]);
+
+  const widthCss = typeof width === "number" ? `${width}px` : width;
+
+  return (
+    <div
+      className={`refine-frame${className ? ` ${className}` : ""}`}
+      role="group"
+      aria-label={text[displayStatus] ?? displayStatus}
+      aria-busy={active || undefined}
+      data-status={status}
+      data-wait={status === "queued" && !developing ? "" : undefined}
+      data-active={active ? "" : undefined}
+      data-developing={developing ? "" : undefined}
+      style={
+        {
+          "--rf-w": widthCss,
+          "--rf-aspect": aspectRatio,
+          "--rf-radius": `${radius}px`,
+          "--rf-bg": background,
+          "--rf-ink": color,
+          "--rf-stage": `${stageDuration}ms`,
+          "--rf-blur": `${developing ? 0 : stage.blur}px`,
+          "--rf-sat": developing ? 1 : stage.sat,
+          "--rf-scale": developing ? 1 : stage.scale,
+          "--rf-opacity": developing ? 1 : stage.opacity,
+        } as CSSProperties
+      }
+    >
+      <div className="refine-frame__media" aria-hidden="true">
+        <div ref={printRef} className="refine-frame__print">
+          {children}
+        </div>
+        <canvas ref={canvasRef} className="refine-frame__canvas" />
+      </div>
+      {showStatus ? (
+        <div className="refine-frame__chip" data-hidden={!chip || undefined} aria-hidden="true">
+          <span className="refine-frame__mark" data-kind={active ? "spin" : displayStatus}>
+            {displayStatus === "complete" ? (
+              <CheckIcon size={15} weight="bold" />
+            ) : status === "error" ? (
+              <WarningCircleIcon size={15} weight="bold" />
+            ) : (
+              <CircleNotchIcon size={15} weight="bold" />
+            )}
+          </span>
+          <span key={displayStatus} className="refine-frame__label">
+            {text[displayStatus] ?? displayStatus}
+          </span>
+        </div>
+      ) : null}
+      {status === "error" && onRetry ? (
+        <button type="button" className="refine-frame__retry" onClick={onRetry}>
+          <ArrowCounterClockwiseIcon size={14} weight="bold" />
+          <span>{retryLabel}</span>
+        </button>
+      ) : null}
+      <span className="refine-frame__sr" role="status">
+        {text[displayStatus] ?? displayStatus}
+      </span>
+    </div>
+  );
+}
